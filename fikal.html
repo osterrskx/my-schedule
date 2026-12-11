@@ -145,12 +145,17 @@
             gap: 4px;
         }
 
+        /* ИСПРАВЛЕННЫЙ БЛОК ВРЕМЕНИ В ПРАВОЙ КОЛОНКЕ */
         .next-item .lesson-time {
-            font-size: 11px;
+            font-size: 10px;
             color: var(--text-muted);
             font-weight: 400;
             margin-top: 2px;
-            padding-left: 22px;
+            padding-left: 20px;
+            white-space: nowrap; 
+            display: flex;
+            gap: 4px;
+            align-items: center;
         }
         
         .day-header {
@@ -224,7 +229,6 @@
         { id: 8, start: 15*60 + 5, end: 15*60 + 50, timeStr: "15:05 - 15:50" }
     ];
 
-    // РАСПИСАНИЕ (ВиС ЗАМЕНЕНО НА "ВиС")
     const SCHEDULE = {
         1: ["РОВ", "Литература", "Информатика", "Алгебра", "Родная литература", "Английский язык"],
         2: ["История", "Обществознание", "Русский язык", "Русский язык", "Английский язык", "Физическая культура", "Решение задач по биологии"],
@@ -236,10 +240,10 @@
 
     const SUBJECT_STYLES = {
         "РОВ": { icon: "🇷🇺", color: "#F44336", room: "211" },
-        "Литература": { icon: "🖋️", color: "#E91E63", room: "207" },
-        "Русский язык": { icon: "✍️", color: "#880E4F", room: "207" },
+        "Литература": { icon: "🖋️", color: "#E91E63", room: "207" }, 
+        "Русский язык": { icon: "✍️", color: "#880E4F", room: "207" }, 
         "Информатика": { icon: "💻", color: "#00BCD4", room: "306" },
-        "Родная литература": { icon: "📖", color: "#9C27B0", room: "209" },
+        "Родная литература": { icon: "📖", color: "#9C27B0", room: "209" }, // Заменили на 📖
         "Английский язык": { icon: "🇬🇧", color: "#3F51B5", room: "201" }, 
         "История": { icon: "🏛️", color: "#FFC107", room: "210" },
         "Геометрия": { icon: "📐", color: "#009688", room: "302" },
@@ -252,9 +256,9 @@
         "Обществознание": { icon: "⚖️", color: "#795548", room: "210" },
         "Физическая культура": { icon: "🏃", color: "#FF9800", room: "зал" },
         "ОБЗР": { icon: "🚨", color: "#607D8B", room: "304" },
-        "Черчение": { icon: "📏", color: "#9E9E9E", room: "301" },
-        "Родной язык": { icon: "🗣", color: "#9C27B0", room: "209" },
-        "ВиС": { icon: "📊", color: "#4CAF50", room: "302" }, // Вот твой график!
+        "Черчение": { icon: "📏", color: "#9E9E9E", room: "301" }, 
+        "Родной язык": { icon: "🗣️", color: "#00BCD4", room: "209" }, 
+        "ВиС": { icon: "📊", color: "#4CAF50", room: "302" },
         "Решение задач по биологии": { icon: "🧬", color: "#8BC34A", room: "305" },
         "Методика решения задач по химии": { icon: "🧪", color: "#00ACC1", room: "311" }
     };
@@ -262,7 +266,6 @@
     function getStyle(subject, day) {
         let style = { ...SUBJECT_STYLES[subject] } || { icon: "📚", color: "#9E9E9E", room: "" };
         
-        // Исключение для четверга: Английский в 312
         if (day === 4 && subject === "Английский язык") {
             style.room = "312";
         }
@@ -383,4 +386,4 @@
     setInterval(updateWidget, 60000); 
 </script>
 </body>
-    </html>
+</html>
