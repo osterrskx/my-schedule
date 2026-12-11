@@ -7,9 +7,10 @@
     <style>
         :root {
             --bg-glass: rgba(25, 25, 25, 0.95);
-            --card-bg: rgba(255, 255, 255, 0.08);
+            --card-bg: rgba(255, 255, 255, 0.05);
             --text-main: #ffffff;
             --text-muted: #aaaaaa;
+            /* Цвета по умолчанию */
             --accent-current: #4CAF50;
             --accent-next: #2196F3;
         }
@@ -43,10 +44,11 @@
             display: flex;
             flex-direction: row;
             gap: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.08);
             position: relative;
         }
 
+        /* Главный блок */
         .main-block {
             flex: 1.3;
             background: var(--card-bg);
@@ -56,6 +58,20 @@
             flex-direction: column;
             justify-content: space-between;
             transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Цветная полоска слева (динамическая) */
+        .main-block::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background-color: var(--accent-color);
+            transition: background-color 0.3s ease;
         }
 
         .main-block.full-width {
@@ -64,9 +80,10 @@
             text-align: center;
             justify-content: center;
         }
-
-        .main-block.active-now { border-left: 3px solid var(--accent-current); }
-        .main-block.active-next { border-left: 3px solid var(--accent-next); }
+        
+        .main-block.full-width::before {
+            display: none; /* Убираем полоску, если уроков нет */
+        }
 
         .label {
             font-size: 10px;
@@ -78,12 +95,15 @@
         }
 
         .lesson-name {
-            font-size: 18px;
+            font-size: 19px;
             font-weight: 700;
             line-height: 1.1;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .lesson-time {
@@ -95,8 +115,10 @@
         .sub-text {
             font-size: 11px;
             color: var(--text-muted);
+            font-weight: 400;
         }
 
+        /* Правая колонка */
         .next-block {
             flex: 1;
             display: flex;
@@ -117,13 +139,15 @@
         .next-item .lesson-name {
             font-size: 13px;
             font-weight: 600;
+            gap: 4px;
         }
 
         .next-item .lesson-time {
             font-size: 11px;
             color: var(--text-muted);
             font-weight: 400;
-            margin-top: 0;
+            margin-top: 2px;
+            padding-left: 22px; /* Отступ под иконку */
         }
         
         .day-header {
@@ -134,6 +158,7 @@
             color: var(--text-muted);
             text-transform: uppercase;
             font-weight: 600;
+            z-index: 10;
         }
     </style>
 </head>
@@ -142,10 +167,13 @@
 <div class="widget-container">
     <div class="day-header" id="dayHeader"></div>
 
-    <div class="main-block" id="mainBlock">
+    <div class="main-block" id="mainBlock" style="--accent-color: #2196F3;">
         <div>
             <div class="label" id="mainLabel">Загрузка...</div>
-            <div class="lesson-name" id="mainLesson">...</div>
+            <div class="lesson-name" id="mainLesson">
+                <span id="mainIcon"></span>
+                <span id="mainNameText">...</span>
+            </div>
         </div>
         <div>
             <div class="lesson-time" id="mainTime">--:--</div>
@@ -156,11 +184,17 @@
     <div class="next-block" id="nextBlock">
         <div class="label" style="margin-bottom: 2px;">Дальше</div>
         <div class="next-item" id="nextItem1">
-            <div class="lesson-name" id="next1Lesson">-</div>
+            <div class="lesson-name">
+                <span id="next1Icon"></span>
+                <span id="next1NameText">-</span>
+            </div>
             <div class="lesson-time" id="next1Time">-</div>
         </div>
         <div class="next-item" id="nextItem2">
-            <div class="lesson-name" id="next2Lesson">-</div>
+            <div class="lesson-name">
+                <span id="next2Icon"></span>
+                <span id="next2NameText">-</span>
+            </div>
             <div class="lesson-time" id="next2Time">-</div>
         </div>
     </div>
@@ -186,6 +220,30 @@
         5: ["Алгебра", "Физика", "Биология", "Химия", "География", "Обществознание", "Физическая культура"],
         6: ["Литература", "Геометрия", "Физика", "Родная литература", "Английский язык", "Методика решения задач по химии"]
     };
+
+    // Словарь цветов и иконок для предметов
+    const SUBJECT_STYLES = {
+        "Литература": { icon: "📖", color: "#E91E63" }, // Розовый
+        "Русский язык": { icon: "✍️", color: "#FF5722" }, // Оранжевый
+        "Информатика": { icon: "💻", color: "#00BCD4" }, // Голубой
+        "Родная литература": { icon: "📚", color: "#9C27B0" }, // Фиолетовый
+        "Английский язык": { icon: "🇬🇧", color: "#3F51B5" }, // Индиго
+        "История": { icon: "🏛️", color: "#FFC107" }, // Желтый
+        "Геометрия": { icon: "📐", color: "#009688" }, // Бирюзовый
+        "Физика": { icon: "⚛️", color: "#673AB7" }, // Глубокий фиолетовый
+        "География": { icon: "🌍", color: "#4CAF50" }, // Зеленый
+        "Математика": { icon: "🔢", color: "#2196F3" }, // Синий
+        "Алгебра": { icon: "📈", color: "#2196F3" }, // Синий
+        "Биология": { icon: "🧬", color: "#8BC34A" }, // Светло-зеленый
+        "Химия": { icon: "🧪", color: "#00ACC1" }, // Морская волна
+        "Обществознание": { icon: "⚖️", color: "#795548" }, // Коричневый
+        "Физическая культура": { icon: "🏃", color: "#FF9800" }, // Оранжевый
+        "Методика решения задач по химии": { icon: "🧪", color: "#00ACC1" }
+    };
+
+    function getStyle(subject) {
+        return SUBJECT_STYLES[subject] || { icon: "📚", color: "#9E9E9E" };
+    }
 
     function updateWidget() {
         const now = new Date();
@@ -219,26 +277,33 @@
 
         const mainBlock = document.getElementById('mainBlock');
         const mainLabel = document.getElementById('mainLabel');
-        const mainLesson = document.getElementById('mainLesson');
+        const mainIcon = document.getElementById('mainIcon');
+        const mainNameText = document.getElementById('mainNameText');
         const mainTime = document.getElementById('mainTime');
         const mainSubText = document.getElementById('mainSubText');
         const nextBlock = document.getElementById('nextBlock');
 
         if (currentLesson) {
-            mainBlock.className = 'main-block active-now';
+            const style = getStyle(currentLesson.name);
+            mainBlock.className = 'main-block';
+            mainBlock.style.setProperty('--accent-color', style.color);
             nextBlock.style.display = 'flex'; 
             
             mainLabel.textContent = "СЕЙЧАС ИДЕТ";
-            mainLesson.textContent = currentLesson.name;
+            mainIcon.textContent = style.icon;
+            mainNameText.textContent = currentLesson.name;
             mainTime.textContent = currentLesson.timeStr;
             mainSubText.textContent = `Осталось ${currentLesson.end - currentMinutes} мин.`;
             
         } else if (nextLessons.length > 0) {
-            mainBlock.className = 'main-block active-next';
+            const style = getStyle(nextLessons[0].name);
+            mainBlock.className = 'main-block';
+            mainBlock.style.setProperty('--accent-color', style.color);
             nextBlock.style.display = 'flex';
             
             mainLabel.textContent = "СЛЕДУЮЩИЙ УРОК";
-            mainLesson.textContent = nextLessons[0].name;
+            mainIcon.textContent = style.icon;
+            mainNameText.textContent = nextLessons[0].name;
             mainTime.textContent = nextLessons[0].timeStr;
             
             const minsUntil = nextLessons[0].start - currentMinutes;
@@ -251,7 +316,8 @@
             nextBlock.style.display = 'none'; 
             
             mainLabel.textContent = "СТАТУС";
-            mainLesson.textContent = "Уроки закончились";
+            mainIcon.textContent = "";
+            mainNameText.textContent = "Уроки закончились";
             mainTime.textContent = "";
             mainSubText.textContent = "Хорошего отдыха!";
         }
@@ -262,7 +328,9 @@
 
             if (nextLessons.length > 0) {
                 n1.style.display = 'flex';
-                document.getElementById('next1Lesson').textContent = nextLessons[0].name;
+                const s1 = getStyle(nextLessons[0].name);
+                document.getElementById('next1Icon').textContent = s1.icon;
+                document.getElementById('next1NameText').textContent = nextLessons[0].name;
                 document.getElementById('next1Time').textContent = nextLessons[0].timeStr;
             } else {
                 n1.style.display = 'none';
@@ -270,7 +338,9 @@
 
             if (nextLessons.length > 1) {
                 n2.style.display = 'flex';
-                document.getElementById('next2Lesson').textContent = nextLessons[1].name;
+                const s2 = getStyle(nextLessons[1].name);
+                document.getElementById('next2Icon').textContent = s2.icon;
+                document.getElementById('next2NameText').textContent = nextLessons[1].name;
                 document.getElementById('next2Time').textContent = nextLessons[1].timeStr;
             } else {
                 n2.style.display = 'none';
