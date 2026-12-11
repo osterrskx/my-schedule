@@ -99,12 +99,13 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            margin-bottom: 2px;
         }
 
         .lesson-time {
             font-size: 13px;
             font-weight: 600;
-            margin-top: 4px;
+            margin-top: 2px;
             display: flex;
             align-items: center;
             gap: 6px;
@@ -114,6 +115,23 @@
             font-size: 11px;
             color: var(--text-muted);
             font-weight: 400;
+        }
+
+        /* Стили для Прогресс-бара */
+        .progress-container {
+            margin-top: 6px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            display: none; /* По умолчанию скрыт */
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--accent-color);
+            width: 0%;
+            transition: width 0.5s ease, background-color 0.3s ease;
         }
 
         .sub-text {
@@ -188,6 +206,12 @@
                 <span id="mainTimeText">--:--</span>
                 <span class="room-text" id="mainRoomText"></span>
             </div>
+            
+            <!-- Прогресс-бар -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
             <div class="sub-text" id="mainSubText"></div>
         </div>
     </div>
@@ -243,7 +267,7 @@
         "Литература": { icon: "🖋️", color: "#E91E63", room: "207" }, 
         "Русский язык": { icon: "✍️", color: "#880E4F", room: "207" }, 
         "Информатика": { icon: "💻", color: "#00BCD4", room: "306" },
-        "Родная литература": { icon: "📖", color: "#9C27B0", room: "209" }, // Заменили на 📖
+        "Родная литература": { icon: "📖", color: "#9C27B0", room: "209" },
         "Английский язык": { icon: "🇬🇧", color: "#3F51B5", room: "201" }, 
         "История": { icon: "🏛️", color: "#FFC107", room: "210" },
         "Геометрия": { icon: "📐", color: "#009688", room: "302" },
@@ -265,11 +289,9 @@
 
     function getStyle(subject, day) {
         let style = { ...SUBJECT_STYLES[subject] } || { icon: "📚", color: "#9E9E9E", room: "" };
-        
         if (day === 4 && subject === "Английский язык") {
             style.room = "312";
         }
-        
         return style;
     }
 
@@ -311,6 +333,8 @@
         const mainRoomText = document.getElementById('mainRoomText');
         const mainSubText = document.getElementById('mainSubText');
         const nextBlock = document.getElementById('nextBlock');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
 
         if (currentLesson) {
             const style = getStyle(currentLesson.name, day);
@@ -323,7 +347,17 @@
             mainNameText.textContent = currentLesson.name;
             mainTimeText.textContent = currentLesson.timeStr;
             mainRoomText.textContent = style.room ? `• каб. ${style.room}` : '';
-            mainSubText.textContent = `Осталось ${currentLesson.end - currentMinutes} мин.`;
+            
+            // Считаем оставшееся время и процент прогресса
+            const minsLeft = currentLesson.end - currentMinutes;
+            const totalMins = currentLesson.end - currentLesson.start;
+            const percent = ((totalMins - minsLeft) / totalMins) * 100;
+
+            mainSubText.textContent = `Осталось ${minsLeft} мин.`;
+            
+            // Показываем и обновляем прогресс-бар
+            progressContainer.style.display = 'block';
+            progressBar.style.width = `${percent}%`;
             
         } else if (nextLessons.length > 0) {
             const style = getStyle(nextLessons[0].name, day);
@@ -337,8 +371,9 @@
             mainTimeText.textContent = nextLessons[0].timeStr;
             mainRoomText.textContent = style.room ? `• каб. ${style.room}` : '';
             
-            const minsUntil = nextLessons[0].start - currentMinutes;
-            mainSubText.textContent = minsUntil > 60 ? `через ${Math.floor(minsUntil/60)} ч ${minsUntil%60} мин.` : `через ${minsUntil} мин.`;
+            mainSubText.textContent = ""; 
+            
+            progressContainer.style.display = 'none';
             
             nextLessons.shift();
             
@@ -352,6 +387,8 @@
             mainTimeText.textContent = "";
             mainRoomText.textContent = "";
             mainSubText.textContent = "Хорошего отдыха!";
+            
+            progressContainer.style.display = 'none';
         }
 
         if (nextBlock.style.display !== 'none') {
