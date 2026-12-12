@@ -102,6 +102,13 @@
             margin-bottom: 2px;
         }
 
+        .lesson-number {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-right: 2px;
+        }
+
         .lesson-time {
             font-size: 13px;
             font-weight: 600;
@@ -169,7 +176,6 @@
             z-index: 10;
         }
 
-        /* Стиль для твоей подписи */
         .watermark {
             position: absolute;
             bottom: 6px;
@@ -193,6 +199,7 @@
         <div>
             <div class="label" id="mainLabel">Загрузка...</div>
             <div class="lesson-name" id="mainLesson">
+                <span class="lesson-number" id="mainNumber"></span>
                 <span id="mainIcon"></span>
                 <span id="mainNameText">...</span>
             </div>
@@ -210,6 +217,7 @@
         <div class="label" style="margin-bottom: 2px;">Дальше</div>
         <div class="next-item" id="nextItem1">
             <div class="lesson-name">
+                <span class="lesson-number" id="next1Number"></span>
                 <span id="next1Icon"></span>
                 <span id="next1NameText">-</span>
             </div>
@@ -220,6 +228,7 @@
         </div>
         <div class="next-item" id="nextItem2">
             <div class="lesson-name">
+                <span class="lesson-number" id="next2Number"></span>
                 <span id="next2Icon"></span>
                 <span id="next2NameText">-</span>
             </div>
@@ -232,7 +241,6 @@
 </div>
 
 <script>
-    // СТАНДАРТНОЕ ВРЕМЯ (БУДНИ)
     const LESSON_TIMES_WEEKDAY = [
         { id: 1, start: 8*60 + 30, end: 9*60 + 15, timeStr: "8:30 - 9:15" },
         { id: 2, start: 9*60 + 25, end: 10*60 + 10, timeStr: "9:25 - 10:10" },
@@ -244,7 +252,6 @@
         { id: 8, start: 15*60 + 5, end: 15*60 + 50, timeStr: "15:05 - 15:50" }
     ];
 
-    // ВРЕМЯ ДЛЯ СУББОТЫ
     const LESSON_TIMES_SATURDAY = [
         { id: 1, start: 8*60 + 30, end: 9*60 + 10, timeStr: "8:30 - 9:10" },
         { id: 2, start: 9*60 + 20, end: 10*60 + 0, timeStr: "9:20 - 10:00" },
@@ -307,12 +314,12 @@
         const currentMinutes = now.getHours() * 60 + now.getMinutes();
         const todaySchedule = SCHEDULE[day] || [];
         
-        // ВЫБИРАЕМ ВРЕМЯ В ЗАВИСИМОСТИ ОТ ДНЯ
         const currentTimes = (day === 6) ? LESSON_TIMES_SATURDAY : LESSON_TIMES_WEEKDAY;
 
+        // Запоминаем изначальный индекс урока (номер по счету)
         let lessons = todaySchedule.map((name, index) => {
             const time = currentTimes[index];
-            return { name, ...time };
+            return { name, ...time, originalIndex: index + 1 };
         }).filter(Boolean);
 
         let currentLesson = null;
@@ -331,6 +338,7 @@
 
         const mainBlock = document.getElementById('mainBlock');
         const mainLabel = document.getElementById('mainLabel');
+        const mainNumber = document.getElementById('mainNumber');
         const mainIcon = document.getElementById('mainIcon');
         const mainNameText = document.getElementById('mainNameText');
         const mainTimeText = document.getElementById('mainTimeText');
@@ -345,6 +353,7 @@
             nextBlock.style.display = 'flex'; 
             
             mainLabel.textContent = "СЕЙЧАС ИДЕТ";
+            mainNumber.textContent = `${currentLesson.originalIndex}.`; // Выводим номер
             mainIcon.textContent = style.icon;
             mainNameText.textContent = currentLesson.name;
             mainTimeText.textContent = currentLesson.timeStr;
@@ -359,6 +368,7 @@
             nextBlock.style.display = 'flex';
             
             mainLabel.textContent = "СЛЕДУЮЩИЙ УРОК";
+            mainNumber.textContent = `${nextLessons[0].originalIndex}.`; // Выводим номер
             mainIcon.textContent = style.icon;
             mainNameText.textContent = nextLessons[0].name;
             mainTimeText.textContent = nextLessons[0].timeStr;
@@ -373,6 +383,7 @@
             nextBlock.style.display = 'none'; 
             
             mainLabel.textContent = "СТАТУС";
+            mainNumber.textContent = "";
             mainIcon.textContent = "";
             mainNameText.textContent = "Уроки закончились";
             mainTimeText.textContent = "";
@@ -387,6 +398,7 @@
             if (nextLessons.length > 0) {
                 n1.style.display = 'flex';
                 const s1 = getStyle(nextLessons[0].name, day);
+                document.getElementById('next1Number').textContent = `${nextLessons[0].originalIndex}.`;
                 document.getElementById('next1Icon').textContent = s1.icon;
                 document.getElementById('next1NameText').textContent = nextLessons[0].name;
                 document.getElementById('next1TimeText').textContent = nextLessons[0].timeStr;
@@ -398,6 +410,7 @@
             if (nextLessons.length > 1) {
                 n2.style.display = 'flex';
                 const s2 = getStyle(nextLessons[1].name, day);
+                document.getElementById('next2Number').textContent = `${nextLessons[1].originalIndex}.`;
                 document.getElementById('next2Icon').textContent = s2.icon;
                 document.getElementById('next2NameText').textContent = nextLessons[1].name;
                 document.getElementById('next2TimeText').textContent = nextLessons[1].timeStr;
