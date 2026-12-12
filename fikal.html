@@ -279,14 +279,14 @@
         "Английский язык": { icon: "🇬🇧", color: "#3F51B5", room: "201" }, 
         "История": { icon: "🏛️", color: "#FFC107", room: "210" },
         "Геометрия": { icon: "📐", color: "#009688", room: "302" },
-        "Физика": { icon: "⚛️", color: "#673AB7", room: "311" },
+        "Физика": { icon: "⚛️", color: "#673AB7", room: "311" }, // ИСПРАВЛЕНО НА 311
         "География": { icon: "🌍", color: "#4CAF50", room: "211" },
         "Математика": { icon: "🔢", color: "#2196F3", room: "302" },
         "Алгебра": { icon: "📈", color: "#2196F3", room: "302" },
         "Биология": { icon: "🧬", color: "#8BC34A", room: "305" },
         "Биология ЕСТ": { icon: "🧬", color: "#8BC34A", room: "305" }, 
-        "Химия": { icon: "🧪", color: "#00ACC1", room: "310" },
-        "Химия ЕСТ": { icon: "🧪", color: "#00ACC1", room: "310" }, 
+        "Химия": { icon: "🧪", color: "#00ACC1", room: "310" }, // ИСПРАВЛЕНО НА 310
+        "Химия ЕСТ": { icon: "🧪", color: "#00ACC1", room: "310" }, // ИСПРАВЛЕНО НА 310
         "Обществознание": { icon: "⚖️", color: "#795548", room: "210" },
         "Физическая культура": { icon: "🏃", color: "#FF9800", room: "зал" },
         "ОБЗР": { icon: "🚨", color: "#607D8B", room: "304" },
@@ -305,18 +305,19 @@
 
     function updateWidget() {
         const now = new Date();
-        let day = now.getDay(); 
-        if (day === 0) day = 1; 
+        let actualDay = now.getDay(); // 0 - Вс, 1 - Пн...
+        
+        // Если ВОСКРЕСЕНЬЕ, мы принудительно делаем вид, что смотрим понедельник
+        let targetDay = (actualDay === 0) ? 1 : actualDay; 
 
         const dayNames = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
-        document.getElementById('dayHeader').textContent = dayNames[now.getDay()];
+        document.getElementById('dayHeader').textContent = dayNames[actualDay];
 
         const currentMinutes = now.getHours() * 60 + now.getMinutes();
-        const todaySchedule = SCHEDULE[day] || [];
+        const todaySchedule = SCHEDULE[targetDay] || [];
         
-        const currentTimes = (day === 6) ? LESSON_TIMES_SATURDAY : LESSON_TIMES_WEEKDAY;
+        const currentTimes = (targetDay === 6) ? LESSON_TIMES_SATURDAY : LESSON_TIMES_WEEKDAY;
 
-        // Запоминаем изначальный индекс урока (номер по счету)
         let lessons = todaySchedule.map((name, index) => {
             const time = currentTimes[index];
             return { name, ...time, originalIndex: index + 1 };
@@ -325,15 +326,21 @@
         let currentLesson = null;
         let nextLessons = [];
 
-        for (let i = 0; i < lessons.length; i++) {
-            let l = lessons[i];
-            if (currentMinutes > l.end) continue;
+        // ЕСЛИ СЕГОДНЯ ВОСКРЕСЕНЬЕ - мы не ищем "текущий" урок, а показываем будущее
+        if (actualDay !== 0) {
+            for (let i = 0; i < lessons.length; i++) {
+                let l = lessons[i];
+                if (currentMinutes > l.end) continue;
 
-            if (currentMinutes >= l.start && currentMinutes <= l.end) {
-                currentLesson = { ...l, status: 'now' };
-            } else {
-                nextLessons.push(l);
+                if (currentMinutes >= l.start && currentMinutes <= l.end) {
+                    currentLesson = { ...l, status: 'now' };
+                } else {
+                    nextLessons.push(l);
+                }
             }
+        } else {
+            // В воскресенье все уроки понедельника отправляем в "следующие"
+            nextLessons = lessons;
         }
 
         const mainBlock = document.getElementById('mainBlock');
@@ -347,28 +354,47 @@
         const nextBlock = document.getElementById('nextBlock');
 
         if (currentLesson) {
-            const style = getStyle(currentLesson.name, day);
+            // Будний день - идет урок
+            const style = getStyle(currentLesson.name, actualDay);
             mainBlock.className = 'main-block';
             mainBlock.style.setProperty('--accent-color', style.color);
             nextBlock.style.display = 'flex'; 
             
             mainLabel.textContent = "СЕЙЧАС ИДЕТ";
-            mainNumber.textContent = `${currentLesson.originalIndex}.`; // Выводим номер
+            mainNumber.textContent = `${currentLesson.originalIndex}.`;
             mainIcon.textContent = style.icon;
             mainNameText.textContent = currentLesson.name;
             mainTimeText.textContent = currentLesson.timeStr;
             mainRoomText.textContent = style.room ? `• каб. ${style.room}` : '';
+            mainSubText.textContent = ""; 
+            
+        } else if (nextLessons.length > 0 && actualDay === 0) {
+            // ВОСКРЕСЕНЬЕ (показываем понедельник)
+            const style = getStyle(nextLessons[0].name, 1); // Стиль понедельника
+            mainBlock.className = 'main-block';
+            mainBlock.style.setProperty('--accent-color', style.color);
+            nextBlock.style.display = 'flex';
+            
+            mainLabel.textContent = "УРОКИ В ПОНЕДЕЛЬНИК";
+            mainNumber.textContent = `${nextLessons[0].originalIndex}.`;
+            mainIcon.textContent = style.icon;
+            mainNameText.textContent = nextLessons[0].name;
+            mainTimeText.textContent = nextLessons[0].timeStr;
+            mainRoomText.textContent = style.room ? `• каб. ${style.room}` : '';
             
             mainSubText.textContent = ""; 
             
+            nextLessons.shift();
+            
         } else if (nextLessons.length > 0) {
-            const style = getStyle(nextLessons[0].name, day);
+            // Будний день - до начала уроков или перемена
+            const style = getStyle(nextLessons[0].name, actualDay);
             mainBlock.className = 'main-block';
             mainBlock.style.setProperty('--accent-color', style.color);
             nextBlock.style.display = 'flex';
             
             mainLabel.textContent = "СЛЕДУЮЩИЙ УРОК";
-            mainNumber.textContent = `${nextLessons[0].originalIndex}.`; // Выводим номер
+            mainNumber.textContent = `${nextLessons[0].originalIndex}.`;
             mainIcon.textContent = style.icon;
             mainNameText.textContent = nextLessons[0].name;
             mainTimeText.textContent = nextLessons[0].timeStr;
@@ -379,6 +405,7 @@
             nextLessons.shift();
             
         } else {
+            // Уроков нет совсем
             mainBlock.className = 'main-block full-width'; 
             nextBlock.style.display = 'none'; 
             
@@ -397,7 +424,7 @@
 
             if (nextLessons.length > 0) {
                 n1.style.display = 'flex';
-                const s1 = getStyle(nextLessons[0].name, day);
+                const s1 = getStyle(nextLessons[0].name, targetDay);
                 document.getElementById('next1Number').textContent = `${nextLessons[0].originalIndex}.`;
                 document.getElementById('next1Icon').textContent = s1.icon;
                 document.getElementById('next1NameText').textContent = nextLessons[0].name;
@@ -409,7 +436,7 @@
 
             if (nextLessons.length > 1) {
                 n2.style.display = 'flex';
-                const s2 = getStyle(nextLessons[1].name, day);
+                const s2 = getStyle(nextLessons[1].name, targetDay);
                 document.getElementById('next2Number').textContent = `${nextLessons[1].originalIndex}.`;
                 document.getElementById('next2Icon').textContent = s2.icon;
                 document.getElementById('next2NameText').textContent = nextLessons[1].name;
