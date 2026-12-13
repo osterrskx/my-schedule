@@ -176,16 +176,19 @@
             z-index: 10;
         }
 
+        /* ОБНОВЛЕННАЯ ВОДЯНКА */
         .watermark {
             position: absolute;
             bottom: 2px;
             left: 50%;
             transform: translateX(-50%);
-            font-size: 8px;
-            color: rgba(255, 255, 255, 0.15); 
+            font-size: 7px; 
+            color: rgba(255, 255, 255, 0.2); 
             font-weight: 700;
             letter-spacing: 1px;
             text-transform: uppercase;
+            text-align: center;
+            line-height: 1.1;
             pointer-events: none;
         }
     </style>
@@ -194,7 +197,8 @@
 
 <div class="widget-container">
     <div class="day-header" id="dayHeader"></div>
-    <div class="watermark">by woat</div>
+    <!-- Обновленный текст -->
+    <div class="watermark">osterrskx<br>woat</div>
 
     <div class="main-block" id="mainBlock" style="--accent-color: #2196F3;">
         <div>
@@ -370,7 +374,6 @@
             mainBlock.style.setProperty('--accent-color', style.color);
             nextBlock.style.display = 'flex';
             
-            // Вернули старую надпись для воскресенья
             mainLabel.textContent = "УРОКИ В ПОНЕДЕЛЬНИК";
             mainNumber.textContent = `${nextLessons[0].originalIndex}.`;
             mainIcon.textContent = style.icon;
